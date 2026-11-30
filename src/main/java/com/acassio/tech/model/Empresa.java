@@ -1,16 +1,23 @@
 package com.acassio.tech.model;
 
+import jakarta.persistence.*;
 
+@Entity
+@Table(name = "empresas")
 public class Empresa {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String nome;
 
+    @Column(nullable = false, unique = true)
     private String slug;
 
     private String site;
 
+    @Column(length = 2000)
     private String descricao;
 
     public Empresa() {
