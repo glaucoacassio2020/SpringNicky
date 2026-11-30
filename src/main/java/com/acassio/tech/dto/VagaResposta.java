@@ -7,5 +7,6 @@ public record VagaResposta(
         String senioridade,
         String local,
         boolean aceitaIniciante,
-        String empresaSlug
+        String empresaSlug,
+        java.util.List<String> tecnologias
 ) { }
