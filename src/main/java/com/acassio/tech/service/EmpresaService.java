@@ -10,32 +10,36 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
+@org.springframework.transaction.annotation.Transactional(readOnly = true)
 public class EmpresaService {
 
     private final EmpresaRepository repository;
-    private long proximoId = 6;
 
-    public EmpresaService(EmpresaRepository repository) {
+    private final com.acassio.tech.repository.VagaRepository vagas;
+
+    public EmpresaService(EmpresaRepository repository, com.acassio.tech.repository.VagaRepository vagas) {
         this.repository = repository;
+        this.vagas = vagas;
     }
 
-    public List<EmpresaResposta> listar() {
-        return repository.todas().stream().map(EmpresaService::paraResposta).toList();
+    public List<EmpresaResposta> listar(String nome) {
+        return repository.findByNomeContainingIgnoreCaseOrderById(nome).stream().map(EmpresaService::paraResposta).toList();
     }
 
     public EmpresaResposta buscarPorSlug(String slug) {
         return paraResposta(encontrar(slug));
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public EmpresaResposta criar(EmpresaEntrada entrada) {
-        if (repository.porSlug(entrada.slug()).isPresent()) {
+        if (repository.findBySlug(entrada.slug()).isPresent()) {
             throw new SlugDuplicado(entrada.slug());
         }
         Empresa registro = new Empresa(entrada.nome(), entrada.slug(), entrada.site(), entrada.descricao());
-        registro.setId(proximoId++);
-        return paraResposta(repository.salvar(registro));
+        return paraResposta(repository.save(registro));
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public EmpresaResposta trocar(String slug, EmpresaEntrada entrada) {
         Empresa registro = encontrar(slug);
         if (!slug.equals(entrada.slug())) {
@@ -45,18 +49,20 @@ public class EmpresaService {
         registro.setSlug(entrada.slug());
         registro.setSite(entrada.site());
         registro.setDescricao(entrada.descricao());
-        return paraResposta(repository.trocar(slug, registro)
-                .orElseThrow(() -> new RecursoNaoEncontrado("Empresa não encontrada: " + slug)));
+        return paraResposta(registro);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void apagar(String slug) {
-        if (!repository.remover(slug)) {
-            throw new RecursoNaoEncontrado("Empresa não encontrada: " + slug);
+        Empresa empresa = encontrar(slug);
+        if (vagas.existsByEmpresa_Slug(slug)) {
+            throw new com.acassio.tech.exception.Conflito("Exclua as vagas da empresa primeiro.");
         }
+        repository.delete(empresa);
     }
 
     private Empresa encontrar(String slug) {
-        return repository.porSlug(slug)
+        return repository.findBySlug(slug)
                 .orElseThrow(() -> new RecursoNaoEncontrado("Empresa não encontrada: " + slug));
     }
 

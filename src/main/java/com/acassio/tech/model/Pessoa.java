@@ -1,12 +1,18 @@
 package com.acassio.tech.model;
 
+import jakarta.persistence.*;
 
+@Entity
+@Table(name = "pessoas")
 public class Pessoa {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String nome;
 
+    @Column(nullable = false, unique = true)
     private String email;
 
     private String area;

@@ -19,11 +19,11 @@ class ApiTests {
     private MockMvc mvc;
 
     @Test
-    void listaDadosEmMemoriaSemExporDescricaoOuSenha() throws Exception {
+    void listaDadosDoCatalogoSemExporDescricaoOuSenha() throws Exception {
         mvc.perform(get("/vagas"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(12)))
-                .andExpect(jsonPath("$[0].descricao").doesNotExist());
+                .andExpect(jsonPath("$.totalDeElementos").value(12))
+                .andExpect(jsonPath("$.conteudo[0].descricao").doesNotExist());
         mvc.perform(get("/pessoas"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(6)))

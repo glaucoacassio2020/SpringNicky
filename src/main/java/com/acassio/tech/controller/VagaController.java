@@ -7,7 +7,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.net.URI;
-import java.util.List;
+import com.acassio.tech.dto.PaginaVagas;
 
 @RestController
 @RequestMapping("/vagas")
@@ -20,8 +20,10 @@ public class VagaController {
     }
 
     @GetMapping
-    public List<VagaResposta> listar() {
-        return service.listar();
+    public PaginaVagas listar(@RequestParam(defaultValue = "0") int page,
+                              @RequestParam(defaultValue = "5") int size,
+                              @RequestParam(defaultValue = "id,asc") String sort) {
+        return service.listar(page, size, sort);
     }
 
     @GetMapping("/{id}")

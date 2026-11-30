@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
+@org.springframework.transaction.annotation.Transactional(readOnly = true)
 public class EstatisticasService {
 
     // Recebe o REPOSITORY da parte 1, não o service dela.
@@ -18,20 +19,18 @@ public class EstatisticasService {
     }
 
     public Map<String, Object> resumo() {
-        List<Vaga> todas = vagas.todas();
-
         return Map.of(
-                "totalDeVagas", todas.size(),
+                "totalDeVagas", vagas.count(),
+                "aceitamIniciante", vagas.countByAceitaInicianteTrue(),
+                "porArea", agrupar(vagas.contarPorArea()),
+                "porSenioridade", agrupar(vagas.contarPorSenioridade()));
+    }
 
-                "aceitamIniciante", todas.stream()
-                        .filter(Vaga::isAceitaIniciante)
-                        .count(),
-
-                "porArea", todas.stream()
-                        .collect(Collectors.groupingBy(Vaga::getArea, Collectors.counting())),
-
-                "porSenioridade", todas.stream()
-                        .collect(Collectors.groupingBy(Vaga::getSenioridade, Collectors.counting()))
-        );
+    private Map<String, Long> agrupar(List<Object[]> linhas) {
+        Map<String, Long> contagens = new java.util.LinkedHashMap<>();
+        for (Object[] linha : linhas) {
+            contagens.put((String) linha[0], (Long) linha[1]);
+        }
+        return contagens;
     }
 }
