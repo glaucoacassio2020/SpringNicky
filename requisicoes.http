@@ -1,12 +1,8 @@
+# Rode na ordem em um banco vazio. Os IDs abaixo vêm das respostas nomeadas.
 @baseUrl = http://localhost:8081
-@pessoaId = 7
-@vagaId = 13
-
-### Boas-vindas — 200 com texto
-GET {{baseUrl}}/boas-vindas
-
-### Destaque — 200 com uma vaga
-GET {{baseUrl}}/destaque
+@pessoaId = {{criarPessoa.response.body.$.id}}
+@vagaId = {{criarVaga.response.body.$.id}}
+@candidaturaId = {{criarCandidatura.response.body.$.id}}
 
 ### Listar pessoas — 200, inicialmente 6 registros, sem senha
 GET {{baseUrl}}/pessoas
@@ -17,7 +13,8 @@ GET {{baseUrl}}/pessoas/1
 ### Pessoa inexistente — 404 com Problem Details
 GET {{baseUrl}}/pessoas/999999
 
-### Criar pessoa — 201 + Location; copie o id retornado para pessoaId
+### Criar pessoa — 201 + Location
+# @name criarPessoa
 POST {{baseUrl}}/pessoas
 Content-Type: application/json
 
@@ -53,6 +50,52 @@ Content-Type: application/json
 
 {}
 
+### E-mail repetido no cadastro — 409
+POST {{baseUrl}}/pessoas
+Content-Type: application/json
+
+{"nome":"Outra pessoa","email":"MARIA@exemplo.com","area":"Dados","senioridade":"Júnior"}
+
+### E-mail de outra pessoa na atualização — 409
+PUT {{baseUrl}}/pessoas/{{pessoaId}}
+Content-Type: application/json
+
+{"nome":"Outra pessoa","email":"ANA@exemplo.com","area":"Dados","senioridade":"Júnior"}
+
+### Lote com vaga inválida — 400 e nenhuma candidatura gravada
+POST {{baseUrl}}/pessoas/{{pessoaId}}/candidaturas/lote
+Content-Type: application/json
+
+{"vagaIds":[1,999999]}
+
+### Conferir rollback — 200 e lista vazia
+GET {{baseUrl}}/pessoas/{{pessoaId}}/candidaturas
+
+### Criar candidatura — 201 + Location
+# @name criarCandidatura
+POST {{baseUrl}}/pessoas/{{pessoaId}}/candidaturas
+Content-Type: application/json
+
+{"vagaId":1}
+
+### Candidatura duplicada — 409
+POST {{baseUrl}}/pessoas/{{pessoaId}}/candidaturas
+Content-Type: application/json
+
+{"vagaId":1}
+
+### Apagar candidatura — 204
+DELETE {{baseUrl}}/pessoas/{{pessoaId}}/candidaturas/{{candidaturaId}}
+
+### Candidatura ausente — 404
+DELETE {{baseUrl}}/pessoas/{{pessoaId}}/candidaturas/{{candidaturaId}}
+
+### Lote válido — 201
+POST {{baseUrl}}/pessoas/{{pessoaId}}/candidaturas/lote
+Content-Type: application/json
+
+{"vagaIds":[1,2]}
+
 ### Excluir pessoa criada — 204; repetir retorna 404
 DELETE {{baseUrl}}/pessoas/{{pessoaId}}
 
@@ -62,11 +105,20 @@ GET {{baseUrl}}/empresas
 ### Buscar empresa por slug — 200
 GET {{baseUrl}}/empresas/aurora-tech
 
+### Filtrar empresa pelo nome — 200
+GET {{baseUrl}}/empresas?nome=aurora
+
+### Listar vagas da empresa — 200
+GET {{baseUrl}}/empresas/aurora-tech/vagas
+
+### Empresa com vagas — 409
+DELETE {{baseUrl}}/empresas/aurora-tech
+
 ### Criar empresa — 201; repetir retorna 409
 POST {{baseUrl}}/empresas
 Content-Type: application/json
 
-{"nome":"Empresa Teste","slug":"empresa-teste","site":"https://exemplo.com","descricao":"Empresa para testes"}
+{"nome":"Empresa Teste","slug":"empresa-teste","site":"https://exemplo.com","descricao":"Empresa de tecnologia com atuação em projetos educacionais. Empresa de tecnologia com atuação em projetos educacionais. Empresa de tecnologia com atuação em projetos educacionais. Empresa de tecnologia com atuação em projetos educacionais. Empresa de tecnologia com atuação em projetos educacionais. "}
 
 ### Atualizar empresa — 200; o slug deve coincidir com a URL
 PUT {{baseUrl}}/empresas/empresa-teste
@@ -98,17 +150,27 @@ DELETE {{baseUrl}}/empresas/empresa-teste
 ### Listar vagas — 200, inicialmente 12; resposta não inclui descricao
 GET {{baseUrl}}/vagas
 
+### Tamanho limitado a 20 — 200 com tamanho igual a 20
+GET {{baseUrl}}/vagas?size=50
+
+### Ordenação inválida — 400
+GET {{baseUrl}}/vagas?sort=salario
+
 ### Vaga existente — 200
 GET {{baseUrl}}/vagas/1
 
-### Criar vaga — 201; copie o id retornado para vagaId
+### Criar vaga — 201 + Location
+# @name criarVaga
 POST {{baseUrl}}/vagas
 Content-Type: application/json
 
-{"titulo":"Teste JPA","descricao":"Primeira oportunidade","area":"Dados","senioridade":"Sênior","local":"Remoto","aceitaIniciante":false,"empresaSlug":"aurora-tech"}
+{"titulo":"Vaga de teste","descricao":"Oportunidade para desenvolver aplicações e aprender em equipe. Oportunidade para desenvolver aplicações e aprender em equipe. Oportunidade para desenvolver aplicações e aprender em equipe. Oportunidade para desenvolver aplicações e aprender em equipe. Oportunidade para desenvolver aplicações e aprender em equipe. ","area":"Dados","senioridade":"Sênior","local":"Remoto","aceitaIniciante":false,"empresaSlug":"aurora-tech","tecnologias":["Java","SQL"]}
 
 ### Buscar vaga recém-criada — 200
 GET {{baseUrl}}/vagas/busca?area=Dados&senioridade=S%C3%AAnior&aceitaIniciante=false
+
+### Buscar por empresa e tecnologia — 200
+GET {{baseUrl}}/vagas/busca?empresa=aurora-tech&tecnologia=Java
 
 ### Atualizar vaga — 200
 PUT {{baseUrl}}/vagas/{{vagaId}}
