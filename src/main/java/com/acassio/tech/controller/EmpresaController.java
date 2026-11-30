@@ -14,14 +14,23 @@ import java.util.List;
 public class EmpresaController {
 
     private final EmpresaService service;
+    private final com.acassio.tech.service.VagaService vagas;
 
-    public EmpresaController(EmpresaService service) {
+    public EmpresaController(EmpresaService service, com.acassio.tech.service.VagaService vagas) {
         this.service = service;
+        this.vagas = vagas;
     }
 
     @GetMapping
-    public List<EmpresaResposta> listar() {
-        return service.listar();
+    public List<EmpresaResposta> listar(@RequestParam(defaultValue = "") String nome) {
+        return service.listar(nome.strip());
+    }
+
+    @GetMapping("/{slug}/vagas")
+    public com.acassio.tech.dto.PaginaVagas vagas(@PathVariable String slug,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "5") int size) {
+        return vagas.porEmpresa(slug, page, size);
     }
 
     @GetMapping("/{slug}")
