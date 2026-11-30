@@ -31,7 +31,9 @@ public class BuscaController {
             @RequestParam(required = false) String area,
             @Size(max = 20, message = "senioridade deve ter no máximo 20 caracteres")
             @RequestParam(required = false) String senioridade,
-            @RequestParam(required = false) Boolean aceitaIniciante) {
-        return service.buscar(area, senioridade, aceitaIniciante);
+            @RequestParam(required = false) Boolean aceitaIniciante,
+            @Size(max = 100) @RequestParam(required = false) String empresa,
+            @Size(max = 80) @RequestParam(required = false) String tecnologia) {
+        return service.buscar(area, senioridade, aceitaIniciante, empresa, tecnologia);
     }
 }
