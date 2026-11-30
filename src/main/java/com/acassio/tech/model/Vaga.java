@@ -1,12 +1,18 @@
 package com.acassio.tech.model;
 
+import jakarta.persistence.*;
 
+@Entity
+@Table(name = "vagas")
 public class Vaga {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     private String titulo;
 
+    @Column(length = 2000)
     private String descricao;
 
     private String area;
@@ -17,24 +23,31 @@ public class Vaga {
 
     private boolean aceitaIniciante;
 
-    private String empresaSlug;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "empresa_id")
+    private Empresa empresa;
+
+    @ManyToMany
+    @JoinTable(name = "vaga_tecnologias", joinColumns = @JoinColumn(name = "vaga_id"),
+            inverseJoinColumns = @JoinColumn(name = "tecnologia_id"))
+    private java.util.Set<Tecnologia> tecnologias = new java.util.LinkedHashSet<>();
 
     public Vaga() {
     }
 
-    public Vaga(Long id, String titulo, String descricao, String area, String senioridade, String local, boolean aceitaIniciante, String empresaSlug) {
-        this(titulo, descricao, area, senioridade, local, aceitaIniciante, empresaSlug);
+    public Vaga(Long id, String titulo, String descricao, String area, String senioridade, String local, boolean aceitaIniciante, Empresa empresa) {
+        this(titulo, descricao, area, senioridade, local, aceitaIniciante, empresa);
         this.id = id;
     }
 
-    public Vaga(String titulo, String descricao, String area, String senioridade, String local, boolean aceitaIniciante, String empresaSlug) {
+    public Vaga(String titulo, String descricao, String area, String senioridade, String local, boolean aceitaIniciante, Empresa empresa) {
         this.titulo = titulo;
         this.descricao = descricao;
         this.area = area;
         this.senioridade = senioridade;
         this.local = local;
         this.aceitaIniciante = aceitaIniciante;
-        this.empresaSlug = empresaSlug;
+        this.empresa = empresa;
     }
 
     public void setId(Long id) {
@@ -93,11 +106,15 @@ public class Vaga {
         this.aceitaIniciante = aceitaIniciante;
     }
 
-    public String getEmpresaSlug() {
-        return empresaSlug;
+    public java.util.Set<Tecnologia> getTecnologias() {
+        return tecnologias;
     }
 
-    public void setEmpresaSlug(String empresaSlug) {
-        this.empresaSlug = empresaSlug;
+    public String getEmpresaSlug() {
+        return empresa.getSlug();
+    }
+
+    public void setEmpresa(Empresa empresa) {
+        this.empresa = empresa;
     }
 }

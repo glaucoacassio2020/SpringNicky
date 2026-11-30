@@ -30,5 +30,7 @@ public record VagaEntrada(
         @NotBlank(message = "empresaSlug é obrigatório")
         @Size(max = 100, message = "empresaSlug deve ter no máximo 100 caracteres")
         @Pattern(regexp = "[a-z0-9-]+", message = "slug só aceita minúsculas, números e hífen")
-        String empresaSlug
+        String empresaSlug,
+
+        java.util.List<@NotBlank @Size(max = 80) String> tecnologias
 ) { }

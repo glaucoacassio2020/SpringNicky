@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
+@org.springframework.transaction.annotation.Transactional(readOnly = true)
 public class BuscaService {
 
     // O repository da parte 1, não o service dela — igual à aula 02.
@@ -16,18 +17,10 @@ public class BuscaService {
         this.repository = repository;
     }
 
-    // Boolean, e não boolean: só o objeto pode ser null, e null é
-    // exatamente como "o filtro não foi enviado" chega aqui.
-    public List<VagaResposta> buscar(String area, String senioridade,
-                                     Boolean aceitaIniciante) {
-        return repository.todas().stream()
-                .filter(v -> area == null
-                        || v.getArea().equalsIgnoreCase(area))
-                .filter(v -> senioridade == null
-                        || v.getSenioridade().equalsIgnoreCase(senioridade))
-                .filter(v -> aceitaIniciante == null
-                        || v.isAceitaIniciante() == aceitaIniciante)
-                .map(VagaService::paraResposta)
-                .toList();
+    public List<VagaResposta> buscar(String area, String senioridade, Boolean iniciante,
+                                     String empresa, String tecnologia) {
+        String nome = tecnologia == null ? null : tecnologia.strip().toLowerCase(java.util.Locale.ROOT);
+        return repository.buscar(area, senioridade, iniciante, empresa, nome)
+                .stream().map(VagaService::paraResposta).toList();
     }
 }
