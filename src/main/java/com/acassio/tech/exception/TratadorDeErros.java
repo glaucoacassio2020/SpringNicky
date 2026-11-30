@@ -50,6 +50,16 @@ public class TratadorDeErros {
         return problema;
     }
 
+    @ExceptionHandler(Conflito.class)
+    public ProblemDetail conflito(Conflito erro) {
+        return problema(HttpStatus.CONFLICT, erro.getMessage());
+    }
+
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ProblemDetail conflitoNoBanco() {
+        return problema(HttpStatus.CONFLICT, "O registro já existe ou está vinculado a outro recurso.");
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail dadoInvalido(IllegalArgumentException erro) {
         return problema(HttpStatus.BAD_REQUEST, erro.getMessage());

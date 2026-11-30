@@ -9,47 +9,63 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 @Service
+@org.springframework.transaction.annotation.Transactional(readOnly = true)
 public class PessoaService {
 
     private final PessoaRepository repository;
-    private long proximoId = 7;
 
-    public PessoaService(PessoaRepository repository) {
+    private final com.acassio.tech.repository.CandidaturaRepository candidaturas;
+
+    public PessoaService(PessoaRepository repository, com.acassio.tech.repository.CandidaturaRepository candidaturas) {
         this.repository = repository;
+        this.candidaturas = candidaturas;
     }
 
     public List<PessoaResposta> listar() {
-        return repository.todas().stream().map(PessoaService::paraResposta).toList();
+        return repository.findAll(org.springframework.data.domain.Sort.by("id")).stream().map(PessoaService::paraResposta).toList();
     }
 
     public PessoaResposta buscarPorId(Long id) {
         return paraResposta(encontrar(id));
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public PessoaResposta criar(PessoaEntrada entrada) {
-        Pessoa registro = new Pessoa(entrada.nome(), entrada.email(), entrada.area(), entrada.senioridade());
-        registro.setId(proximoId++);
-        return paraResposta(repository.salvar(registro));
+        String email = normalizarEmail(entrada.email());
+        if (repository.existsByEmailIgnoreCase(email)) {
+            throw new com.acassio.tech.exception.Conflito("E-mail já cadastrado.");
+        }
+        Pessoa registro = new Pessoa(entrada.nome(), email, entrada.area(), entrada.senioridade());
+        return paraResposta(repository.save(registro));
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public PessoaResposta trocar(Long id, PessoaEntrada entrada) {
         Pessoa registro = encontrar(id);
         registro.setNome(entrada.nome());
-        registro.setEmail(entrada.email());
+        String email = normalizarEmail(entrada.email());
+        if (repository.existsByEmailIgnoreCaseAndIdNot(email, id)) {
+            throw new com.acassio.tech.exception.Conflito("E-mail já cadastrado.");
+        }
+        registro.setEmail(email);
         registro.setArea(entrada.area());
         registro.setSenioridade(entrada.senioridade());
-        return paraResposta(repository.trocar(id, registro)
-                .orElseThrow(() -> new RecursoNaoEncontrado("Pessoa não encontrada: " + id)));
+        return paraResposta(registro);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void apagar(Long id) {
-        if (!repository.remover(id)) {
-            throw new RecursoNaoEncontrado("Pessoa não encontrada: " + id);
-        }
+        Pessoa pessoa = encontrar(id);
+        candidaturas.deleteDaPessoa(id);
+        repository.delete(pessoa);
+    }
+
+    private String normalizarEmail(String email) {
+        return email.strip().toLowerCase(java.util.Locale.ROOT);
     }
 
     private Pessoa encontrar(Long id) {
-        return repository.porId(id)
+        return repository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontrado("Pessoa não encontrada: " + id));
     }
 
